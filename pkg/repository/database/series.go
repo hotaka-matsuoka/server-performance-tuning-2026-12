@@ -102,15 +102,9 @@ func (e *Series) BatchGet(ctx context.Context, ids []string) (entity.SeriesMulti
 	ctx, seg := xray.BeginSubsegment(ctx, "database.Series#BatchGet")
 	defer seg.Close(nil)
 
-	if len(ids) == 0 {
+	newIDs := uniqueNonEmptyStrings(ids)
+	if len(newIDs) == 0 {
 		return nil, nil
-	}
-
-	newIDs := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id != "" {
-			newIDs = append(newIDs, id)
-		}
 	}
 
 	fields := []string{"seriesID", "displayName", "description", "imageURL", "genreID"}
