@@ -2,7 +2,7 @@ import http from 'k6/http';
 import {check, fail} from 'k6';
 import { URL } from 'https://jslib.k6.io/url/1.0.0/index.js';
 
-const TARGET_RATE = Number(__ENV.TARGET_RATE || 20);
+const TARGET_RATE = Number(__ENV.TARGET_RATE || 1);
 
 export const options = {
   thresholds: {
@@ -15,11 +15,13 @@ export const options = {
 
           gracefulStop: '10s',
 
+          // 1 回の iteration が長引いても、目標レートを保つための VU の上限 (足りないと dropped_iterations で失敗が隠れる)
           preAllocatedVUs: 50,
+          maxVUs: 200,
           stages: [
               // target: 1 秒あたりの load_test 関数の実行回数の目標値
               // duration: target 到達までにかかる時間
-              // 既定は 20。重すぎるとき・軽すぎるときは -e TARGET_RATE=10 のように変えられる
+              // 既定は 1 (baseline は 1 でも落ちる)。-e TARGET_RATE=2 のように変えられる
               { target: TARGET_RATE, duration: '1m' },
               { target: TARGET_RATE, duration: '1m' },
           ],
