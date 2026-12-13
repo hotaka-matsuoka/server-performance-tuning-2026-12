@@ -2,6 +2,8 @@ package usecase
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/errcode"
@@ -54,6 +56,15 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	if err != nil {
 		return nil, errcode.New(err)
 	}
+	key := fmt.Sprintf("%v", req)
+	resp := &ListEpisodesResponse{}
+	hit, err := u.valkey.Get(ctx, key, resp)  // 先に見る
+	if err != nil {
+		return nil, errcode.New(err)
+	}
+	if hit {
+		return resp, nil
+	}
 
 	episodeIDs := episodes.IDs()
 	var ads []external.Ad
@@ -88,11 +99,12 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		return nil, errcode.New(err)
 	}
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
-	resp := &ListEpisodesResponse{
+	resp = &ListEpisodesResponse{
 		Episodes: episodes,
 		Series:   series,
 		Seasons:  seasons,
 	}
+	u.valkey.Set(ctx, key, resp, time.Second*24)
 
 	go func() {
 		_ = u.external.SendViewEvents(context.WithoutCancel(ctx), episodeIDs)
