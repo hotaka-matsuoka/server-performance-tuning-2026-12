@@ -95,7 +95,7 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	}
 
 	go func() {
-		_ = u.external.SendViewEvents(ctx, episodeIDs)
+		_ = u.external.SendViewEvents(context.WithoutCancel(ctx), episodeIDs)
 	}()
 
 	sanitizeListEpisodes(resp)
